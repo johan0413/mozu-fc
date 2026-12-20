@@ -89,6 +89,13 @@ const EXEC = "https://script.google.com/macros/s/AKfycbxioZ_2Bb402kC94QHbom38t9I
   // 直接開くときは ?direct=1 を付ける（付けないと運営画面がこのページへ戻してしまう）
   document.getElementById("direct").href = EXEC + "?direct=1";
   if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(EXEC)) { hide(true); help.style.display = "block"; return; }
+  // Safari（iPhone・iPad・Mac、ホーム画面から開いた場合も含む）は、埋め込んだ画面に Google のログインを渡さず 401 になる。
+  // そのため Safari では埋め込まず、最初から運営画面を直接開く
+  const ua = navigator.userAgent;
+  if (/AppleWebKit/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg\/|OPR\/|Android/.test(ua)) {
+    location.replace(EXEC + "?direct=1");
+    return;
+  }
   const fr = document.createElement("iframe");
   fr.src = EXEC;
   fr.title = "コーチ運営ボード";
