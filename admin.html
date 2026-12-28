@@ -26,6 +26,7 @@
     background:#163A33;color:#F5F3EA;border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.7;
     box-shadow:0 8px 24px rgba(19,34,31,.25);max-width:92vw;z-index:2}
   #help a{color:#C7A46C;font-weight:700}
+  #help button.act{border:1px solid #C7A46C;border-radius:10px;padding:8px 12px;margin-top:6px;min-height:40px}
   #help button{margin-left:8px;border:0;background:transparent;color:#F5F3EA;font-size:14px;cursor:pointer}
   /* 起動画面：Google の読み込みが終わるまで表示（中身から mozu-ready が届いたら消す） */
   #splash{position:fixed;inset:0;z-index:5;background:#163A33;color:#F5F3EA;display:flex;flex-direction:column;
@@ -88,9 +89,24 @@ const EXEC = "https://script.google.com/macros/s/AKfycbxioZ_2Bb402kC94QHbom38t9I
   const hide = now => { if (gone) return; gone = true; setTimeout(() => { splash.classList.add("out"); setTimeout(() => splash.remove(), 500); }, now ? 0 : Math.max(0, 2000 - (Date.now() - t0))); };
   // 役員の専用リンクの合言葉（?a=。2026/12/28）。iPhone では埋め込みに Google のログインが渡らないので、これで役員を確かめる。
   // ホーム画面のアイコンから合言葉なしで開いたときに備え、この端末に最後の合言葉を覚えておく
-  const clean = v => String(v || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 64);
-  let a = clean(new URLSearchParams(location.search).get("a"));
-  try { if (a) localStorage.setItem("mozu-admin", a); else a = clean(localStorage.getItem("mozu-admin")); } catch (e) {}
+  // 使える文字と長さは index.html・Code.gs の cleanKey_ と同じ（英数字・-・_、64文字まで）
+  const clean = v => String(v || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  const KEY = "mozu-admin", params = new URLSearchParams(location.search);
+  const forget = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
+  // ?forget=1：この端末に覚えた合言葉を消す（共用の端末・役員の交代のとき）
+  if (params.get("forget") === "1") { forget(); history.replaceState(null, "", location.pathname); params.delete("a"); }
+  let saved = ""; try { saved = clean(localStorage.getItem(KEY)); } catch (e) {}
+  const given = clean(params.get("a")), a = given || saved;
+  // 合言葉を覚えるのは、運営画面から「使えた」（mozu-admin-ok）と届いてから。
+  // 使えないリンクを開いても、前に覚えた合言葉は消えない（2026/12/28）
+  const remember = () => { try { if (a) localStorage.setItem(KEY, a); } catch (e) {} };
+  const showNg = () => {
+    const btn = (text, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.className = "act"; b.onclick = fn; help.appendChild(b); };
+    help.textContent = "この専用リンクは使えません。";
+    if (given && saved && saved !== given) btn("前に使えたリンクで開く", () => location.replace(location.pathname));
+    if (saved) btn("この端末の記憶を消す", () => location.replace(location.pathname + "?forget=1"));
+    help.style.display = help.childElementCount ? "block" : "none";
+  };
   const q = a ? "a=" + encodeURIComponent(a) : "";
   // 直接開くときは ?direct=1 を付ける（付けないと運営画面がこのページへ戻してしまう）
   document.getElementById("direct").href = EXEC + "?direct=1" + (q ? "&" + q : "");
@@ -103,7 +119,12 @@ const EXEC = "https://script.google.com/macros/s/AKfycbxioZ_2Bb402kC94QHbom38t9I
   // 運営画面が読み込まれると合図（mozu-admin-ready）が届く。20秒たっても届かなければ案内を出す
   let ready = false;
   window.addEventListener("message", e => {
-    if (e.data === "mozu-admin-ready" && (e.origin === "null" || /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/.test(e.origin))) { ready = true; help.style.display = "none"; hide(); }
+    if (!(e.origin === "null" || /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/.test(e.origin))) return;
+    if (e.data === "mozu-admin-ready") { ready = true; help.style.display = "none"; hide(); }
+    // 覚える・案内を出すのは、このページの中に埋め込んだ画面から届いたときだけ
+    let inside = false; try { inside = e.source !== window && e.source.top === window; } catch (err) {}
+    if (inside && e.data === "mozu-admin-ok") remember();
+    if (inside && e.data === "mozu-admin-ng") { ready = true; hide(); showNg(); }
   });
   setTimeout(() => hide(), 8000); // Google のログイン画面などが出る場合に備え、8秒で起動画面を消す
   setTimeout(() => { if (!ready) { hide(true); help.style.display = "block"; } }, 20000);

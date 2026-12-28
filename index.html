@@ -76,13 +76,12 @@ const EXEC = "https://script.google.com/macros/s/AKfycbw6OtUz0_V8m0GPFOxDcXW4wJP
   // 起動画面を消す（鳥が飛んできて文字が出るまで、最低2秒は見せる）
   const hide = () => { setTimeout(() => { splash.classList.add("out"); setTimeout(() => splash.remove(), 500); }, Math.max(0, 2000 - (Date.now() - t0))); };
   const q = new URLSearchParams(location.search);
-  // 合言葉は英数字・-・_ だけを通す（それ以外は付け足さない）
-  const clean = v => String(v || "").replace(/[^A-Za-z0-9_-]/g, "");
+  // 使える文字と長さは admin.html・Code.gs の cleanKey_ と同じ（英数字・-・_、64文字まで）
+  const clean = v => String(v || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
   let k = clean(q.get("k")), f = clean(q.get("f"));
   // ホーム画面のアイコンから開いたときに合言葉が付いていない場合に備え、この端末に最後の専用リンクを覚えておく
   try {
-    if (k || f) localStorage.setItem("mozu-link", JSON.stringify({ k, f }));
-    else { const m = JSON.parse(localStorage.getItem("mozu-link") || "{}"); k = clean(m.k); f = clean(m.f); }
+    if (!k && !f) { const m = JSON.parse(localStorage.getItem("mozu-link") || "{}"); k = clean(m.k); f = clean(m.f); }
   } catch (e) {}
   if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(EXEC) || (!k && !f)) {
     splash.remove();
@@ -91,7 +90,11 @@ const EXEC = "https://script.google.com/macros/s/AKfycbw6OtUz0_V8m0GPFOxDcXW4wJP
     return;
   }
   window.addEventListener("message", e => {
-    if (e.data === "mozu-ready" && (e.origin === "null" || /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/.test(e.origin))) hide();
+    if (!(e.origin === "null" || /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/.test(e.origin))) return;
+    if (e.data === "mozu-ready") hide();
+    // 覚えるのは、中の画面から「使えた」（mozu-ok）と届いてから。使えないリンクで前の記憶を上書きしない（2026/12/28）
+    let inside = false; try { inside = e.source !== window && e.source.top === window; } catch (err) {}
+    if (inside && e.data === "mozu-ok") { try { localStorage.setItem("mozu-link", JSON.stringify({ k, f })); } catch (err) {} }
   });
   setTimeout(hide, 15000); // 合図が届かなくても15秒で消す
   const fr = document.createElement("iframe");
