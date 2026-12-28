@@ -72,7 +72,7 @@
   <div class="dots"><i></i><i></i><i></i></div>
 </div>
 <div id="help" role="status">
-  表示されないときは、Google にログインしていないか、ブラウザが埋め込みを止めています。
+  表示されないときは、役員の専用リンクから開き直すか、運営画面を直接開いてください。
   <a id="direct" href="#" target="_top" rel="noopener">運営画面を直接開く</a>
   <button type="button" onclick="this.parentNode.style.display='none'">閉じる</button>
 </div>
@@ -86,11 +86,17 @@ const EXEC = "https://script.google.com/macros/s/AKfycbxioZ_2Bb402kC94QHbom38t9I
   // 起動画面を消す（鳥が飛んできて文字が出るまで、最低2秒は見せる）
   let gone = false;
   const hide = now => { if (gone) return; gone = true; setTimeout(() => { splash.classList.add("out"); setTimeout(() => splash.remove(), 500); }, now ? 0 : Math.max(0, 2000 - (Date.now() - t0))); };
+  // 役員の専用リンクの合言葉（?a=。2026/12/28）。iPhone では埋め込みに Google のログインが渡らないので、これで役員を確かめる。
+  // ホーム画面のアイコンから合言葉なしで開いたときに備え、この端末に最後の合言葉を覚えておく
+  const clean = v => String(v || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 64);
+  let a = clean(new URLSearchParams(location.search).get("a"));
+  try { if (a) localStorage.setItem("mozu-admin", a); else a = clean(localStorage.getItem("mozu-admin")); } catch (e) {}
+  const q = a ? "a=" + encodeURIComponent(a) : "";
   // 直接開くときは ?direct=1 を付ける（付けないと運営画面がこのページへ戻してしまう）
-  document.getElementById("direct").href = EXEC + "?direct=1";
+  document.getElementById("direct").href = EXEC + "?direct=1" + (q ? "&" + q : "");
   if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(EXEC)) { hide(true); help.style.display = "block"; return; }
   const fr = document.createElement("iframe");
-  fr.src = EXEC;
+  fr.src = EXEC + (q ? "?" + q : "");
   fr.title = "コーチ運営ボード";
   fr.allow = "clipboard-write; fullscreen";
   document.body.appendChild(fr);
