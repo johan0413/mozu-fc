@@ -60,9 +60,36 @@
   @keyframes shadow{0%,40%{transform:scale(.2);opacity:0}80%,100%{transform:scale(1);opacity:1}}
   @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   @keyframes dot{0%,100%{opacity:.3;transform:none}50%{opacity:1;transform:translateY(-4px)}}
+  /* 起動画面のデザイン：中の画面で選んだデザイン（ネオン・SF・ベーシック）に合わせる（2026/12/28）。
+     選んだデザインは中の画面から「mozu-theme:…」で届き、この端末に覚えておく。まだ届いていなければ各画面の初期設定 */
+  html.s-neon,html.s-neon body{background:#0b0816}
+  html.s-neon #splash{background:radial-gradient(ellipse 70% 45% at 50% 42%,rgba(236,143,226,.22),transparent 70%),radial-gradient(ellipse 60% 40% at 20% 85%,rgba(98,168,255,.16),transparent 70%),linear-gradient(#120a20,#07050d);color:#f3eef6}
+  html.s-neon #splash .bird{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px #ec8fe2) drop-shadow(0 0 26px rgba(236,143,226,.6))}
+  html.s-neon #splash .name{text-shadow:0 0 4px #fff,0 0 12px #ec8fe2,0 0 28px #ec8fe2}
+  html.s-neon #splash .name b{color:#ffd9fa}
+  html.s-neon #splash .sub{color:#62a8ff;text-shadow:0 0 10px rgba(98,168,255,.8)}
+  html.s-neon #splash .shadow{background:rgba(236,143,226,.35);filter:blur(3px)}
+  html.s-neon #splash .dots i{background:#ec8fe2;box-shadow:0 0 8px #ec8fe2}
+  html.s-sf,html.s-sf body{background:#000}
+  html.s-sf #splash{background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(rgba(86,200,255,.07) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(86,200,255,.07) 1px,transparent 1px) 0 0/40px 40px,radial-gradient(ellipse at 50% 45%,#08161c,#000 75%);color:#e8f2ee}
+  html.s-sf #splash::before,html.s-sf #splash::after{content:"";position:absolute;width:56px;height:56px;border:2px solid #56c8ff;opacity:.7}
+  html.s-sf #splash::before{top:calc(24px + env(safe-area-inset-top));left:20px;border-right:0;border-bottom:0}
+  html.s-sf #splash::after{bottom:calc(24px + env(safe-area-inset-bottom));right:20px;border-left:0;border-top:0}
+  html.s-sf #splash .bird{filter:drop-shadow(0 0 1px #e8f2ee) drop-shadow(0 0 12px rgba(86,200,255,.7))}
+  html.s-sf #splash .name{font-family:"Menlo","Courier New",monospace;letter-spacing:.3em;color:#e8f2ee;text-shadow:0 0 10px rgba(86,200,255,.6)}
+  html.s-sf #splash .name b{color:#d9b878}
+  html.s-sf #splash .sub{font-family:"Menlo","Courier New",monospace;color:#56c8ff}
+  html.s-sf #splash .shadow{width:150px;height:2px;margin-top:0;border-radius:0;background:linear-gradient(90deg,transparent,#56c8ff,transparent)}
+  html.s-sf #splash .dots i{border-radius:0;background:#d9b878}
   @media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
   #splash .sub{font-size:13px;letter-spacing:.3em;color:rgba(245,243,234,.75);margin-top:-8px;animation:rise .6s 1.4s both}
 </style>
+<script>
+// 起動画面のデザインを、絵が出る前に決める（2026/12/28）。この端末に覚えたデザイン → なければ初期設定（運営＝ネオン）
+(function(){var d=document.documentElement,t="";try{t=localStorage.getItem("mozu-splash-admin")||"";}catch(e){}if(!/^(neon|sf|std)$/.test(t))t="neon";
+d.className+=" s-"+t;d.setAttribute("data-role","admin");
+if(t!=="std"){var c=t==="neon"?"#0b0816":"#000000",mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",c);}})();
+</script>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -123,6 +150,7 @@ const EXEC = "https://script.google.com/macros/s/AKfycbxioZ_2Bb402kC94QHbom38t9I
     if (e.data === "mozu-admin-ready") { ready = true; help.style.display = "none"; hide(); }
     // 覚える・案内を出すのは、このページの中に埋め込んだ画面から届いたときだけ
     let inside = false; try { inside = e.source !== window && e.source.top === window; } catch (err) {}
+    if (inside && typeof e.data === "string" && /^mozu-theme:(neon|sf|std)$/.test(e.data)) { try { localStorage.setItem("mozu-splash-" + document.documentElement.getAttribute("data-role"), e.data.slice(11)); } catch (err) {} }
     if (inside && e.data === "mozu-admin-ok") remember();
     if (inside && e.data === "mozu-admin-ng") { ready = true; hide(); showNg(); }
   });
