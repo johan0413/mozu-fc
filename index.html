@@ -77,6 +77,12 @@
   html.s-sf #splash .sub{font-family:"Menlo","Courier New",monospace;color:#56c8ff}
   html.s-sf #splash .shadow{width:150px;height:2px;margin-top:0;border-radius:0;background:linear-gradient(90deg,transparent,#56c8ff,transparent)}
   html.s-sf #splash .dots i{border-radius:0;background:#d9b878}
+  /* 通知の案内の窓（push.js） */
+  #pushbox{position:fixed;inset:0;z-index:9;background:rgba(10,16,14,.6);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+  #pushbox .pb{background:#fff;color:#13221F;border-radius:22px;padding:22px 20px 14px;width:100%;max-width:420px;max-height:85vh;overflow:auto;line-height:1.7;font-size:15px}
+  #pushbox #pbt{font-size:19px} #pushbox p{margin:8px 0} #pushbox ol{margin:8px 0;padding-left:1.4em} #pushbox li{margin:6px 0} #pushbox .pe{color:#B3261E;margin:0}
+  #pushbox button{display:block;width:100%;min-height:48px;border-radius:14px;border:0;font:inherit;font-weight:700;margin-top:8px}
+  #pushbox .pg{background:#163A33;color:#F5F3EA} #pushbox .pg:disabled{opacity:.6} #pushbox .pc{background:none;color:#4a5a55}
   @media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 </style>
 <script>
@@ -95,6 +101,7 @@ if(t!=="std"){var c=t==="neon"?"#0b0816":"#000000",mt=document.querySelector('me
   <div class="name">百舌鳥<b>FC</b></div>
   <div class="dots"><i></i><i></i><i></i></div>
 </div>
+<script src="push.js"></script>
 <script>
 "use strict";
 // コーチ用ウェブアプリのURL（デプロイ「コーチ用」の /exec。保護者用も同じURL）
@@ -109,7 +116,8 @@ const EXEC = "https://script.google.com/macros/s/AKfycbw6OtUz0_V8m0GPFOxDcXW4wJP
   const clean = v => String(v || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
   let k = clean(q.get("k")), f = clean(q.get("f"));
   // ホーム画面のアイコンから開いたときに合言葉が付いていない場合に備え、この端末に最後の専用リンクを覚えておく
-  try {
+  try { // 通知から開いたときは、通知を登録したコーチの画面を出す（同じ端末で保護者の画面も使う人のため）
+    if (!k && !f && q.get("from") === "push") k = clean(localStorage.getItem("mozu-push-k"));
     if (!k && !f) { const m = JSON.parse(localStorage.getItem("mozu-link") || "{}"); k = clean(m.k); f = clean(m.f); }
   } catch (e) {}
   if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(EXEC) || (!k && !f)) {
@@ -125,9 +133,11 @@ const EXEC = "https://script.google.com/macros/s/AKfycbw6OtUz0_V8m0GPFOxDcXW4wJP
     // 覚えるのは、中の画面から「使えた」（mozu-ok）と届いてから。使えないリンクで前の記憶を上書きしない（2026/12/28）
     let inside = false; try { inside = e.source !== window && e.source.top === window; } catch (err) {}
     if (inside && typeof e.data === "string" && /^mozu-theme:(neon|sf|std)$/.test(e.data)) { try { localStorage.setItem("mozu-splash-" + document.documentElement.getAttribute("data-role"), e.data.slice(11)); } catch (err) {} }
+    if (inside && window.mozuPush && e.data && e.data.mozuPush === 1) return window.mozuPush.on(e);
     if (inside && e.data === "mozu-ok") { try { localStorage.setItem("mozu-link", JSON.stringify({ k, f })); } catch (err) {} }
   });
   setTimeout(hide, 15000); // 合図が届かなくても15秒で消す
+  if (window.mozuPush && k && !f) window.mozuPush.start(k, q.get("tab"));
   const fr = document.createElement("iframe");
   fr.src = EXEC + (f ? "?f=" + encodeURIComponent(f) : "?k=" + encodeURIComponent(k));
   fr.title = f ? "保護者用ページ" : "コーチ用ページ";
