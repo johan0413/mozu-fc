@@ -91,6 +91,8 @@
 try{if(q.get("f"))r="parent";else if(!q.get("k")){var m=JSON.parse(localStorage.getItem("mozu-link")||"{}");if(m.f&&!m.k)r="parent";}}catch(e){}
 try{t=localStorage.getItem("mozu-splash-"+r)||"";}catch(e){}if(!/^(neon|sf|std)$/.test(t))t=r==="parent"?"std":"sf";
 d.className+=" s-"+t;d.setAttribute("data-role",r);
+// ホーム画面のアイコンと、アプリとして開いた瞬間の地の色：コーチはSF風の黒、保護者は今までの緑（2026/12/30）
+if(r==="coach")[["manifest","manifest-coach.webmanifest"],["icon","icon-coach-192.png"],["apple-touch-icon","apple-touch-icon-coach.png"]].forEach(function(x){var l=document.querySelector('link[rel="'+x[0]+'"]');if(l)l.setAttribute("href",x[1]);});
 if(t!=="std"){var c=t==="neon"?"#0b0816":"#000000",mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",c);}})();
 </script>
 </head>
